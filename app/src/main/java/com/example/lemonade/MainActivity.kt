@@ -6,7 +6,6 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -21,16 +20,14 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.ui.graphics.Color
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
@@ -47,113 +44,105 @@ class MainActivity : ComponentActivity() {
             LemonadeTheme {
                 Scaffold(
                     modifier = Modifier.fillMaxSize(),
-                    topBar = { LemonadeTopBar() }
-                ) { innerPadding ->
-                    LemonadeApp(modifier = Modifier.padding(innerPadding))
+                    topBar = { BarreSuperieureLemonade() }
+                ) { padding ->
+                    ApplicationLemonade(modifier = Modifier.padding(padding))
                 }
             }
         }
     }
 }
 
-/**
- * Bande jaune en haut de l'écran avec le titre "Lemonade" centré.
- */
+// la barre du haut en jaune, jsp si c'est la bonne façon de faire mais ca marche
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun LemonadeTopBar(modifier: Modifier = Modifier) {
+fun BarreSuperieureLemonade(modifier: Modifier = Modifier){
     CenterAlignedTopAppBar(
         title = {
-            Text(
-                text = stringResource(id = R.string.app_name),
-                fontSize = 24.sp
-            )
+            Text(text = stringResource(id = R.string.app_name), fontSize = 24.sp, color = Color.Black)
         },
         colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
-            containerColor = Color(0xFFFFD54F) // bande jaune
+            containerColor = Color(0xFFFFD54F) //jaune
         ),
         modifier = modifier
     )
 }
 
-/**
- * Composable principal : gère l'état (étape actuelle + nombre de pressions
- * restantes) et affiche l'écran correspondant.
- */
 @Composable
-fun LemonadeApp(modifier: Modifier = Modifier) {
+fun ApplicationLemonade(modifier: Modifier = Modifier) {
 
-    // 1 = citronnier, 2 = citron à presser, 3 = citronnade, 4 = verre vide
-    var currentStep by rememberSaveable { mutableIntStateOf(1) }
+    //etape 1 = arbre, 2 = citron, 3 = citronade, 4 = verre vide
+    var etape by rememberSaveable { mutableIntStateOf(1) }
+    var clic by rememberSaveable{mutableIntStateOf(0)}   // nombre de clic quil reste a faire
 
-    // Nombre de pressions encore nécessaires pour presser le citron
-    var squeezeCount by rememberSaveable { mutableIntStateOf(0) }
+    var img = R.drawable.lemon_tree
+    var desc = R.string.lemon_tree_content_description
+    var txt = R.string.selecting
 
-    val (imageResourceId, contentDescriptionId, textResourceId) = when (currentStep) {
-        1 -> Triple(R.drawable.lemon_tree, R.string.lemon_tree_content_description, R.string.selecting)
-        2 -> Triple(R.drawable.lemon_squeeze, R.string.lemon_content_description, R.string.tapping)
-        3 -> Triple(R.drawable.lemon_drink, R.string.lemonade_content_description, R.string.drinking)
-        else -> Triple(R.drawable.lemon_restart, R.string.empty_glass_content_description, R.string.restart)
+    if(etape==1){
+        img = R.drawable.lemon_tree
+        desc = R.string.lemon_tree_content_description
+        txt = R.string.selecting
+    }else if(etape == 2){
+        img=R.drawable.lemon_squeeze
+        desc=R.string.lemon_content_description
+        txt = R.string.tapping
     }
-
-    // Texte affiché : on ajoute le nombre de pressions restantes pendant l'étape 2
-    val displayText = if (currentStep == 2) {
-        "${stringResource(id = textResourceId)} ($squeezeCount fois restantes)"
+    else if (etape==3) {
+        img = R.drawable.lemon_drink
+        desc = R.string.lemonade_content_description
+        txt=R.string.drinking
     } else {
-        stringResource(id = textResourceId)
+        img=R.drawable.lemon_restart
+        desc=R.string.empty_glass_content_description
+        txt = R.string.restart
     }
 
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
+    // pour afficher le nb de clic en plus si on est a l'étape 2
+    var txt2 = stringResource(id=txt)
+    if(etape==2){
+        txt2 = stringResource(id=txt) + " (" + clic + " fois restantes)"
+    }
+
+    Column(horizontalAlignment = Alignment.CenterHorizontally,
         modifier = modifier
             .fillMaxSize()
             .background(Color.White)
-            .wrapContentSize(Alignment.Center)
-    ) {
-        Button(
-            onClick = {
-                when (currentStep) {
-                    1 -> {
-                        // Étape 1 -> 2 : on choisit un nombre aléatoire de pressions (2 à 4 inclus)
-                        currentStep = 2
-                        squeezeCount = Random.nextInt(2, 5) // borne haute exclusive -> 2,3,4
-                    }
-                    2 -> {
-                        // Il faut presser plusieurs fois avant de passer à l'étape 3
-                        squeezeCount--
-                        if (squeezeCount <= 0) {
-                            currentStep = 3
-                        }
-                    }
-                    3 -> currentStep = 4
-                    4 -> currentStep = 1
+            .wrapContentSize(Alignment.Center)) {
+
+        Button(onClick = {
+            // ici on gere le clic sur le bouton selon l'etape ou on est
+            if (etape == 1) {
+                etape = 2
+                clic = Random.nextInt(2,5) // entre 2 et 4
+            } else if (etape == 2) {
+                clic = clic - 1
+                if (clic <= 0) {
+                    etape = 3
                 }
-            },
-            colors = ButtonDefaults.buttonColors(
-                containerColor = Color(0xFFA5D6A7) // vert clair
-            ),
-            shape = MaterialTheme.shapes.medium
-        ) {
-            Image(
-                painter = painterResource(id = imageResourceId),
-                contentDescription = stringResource(id = contentDescriptionId),
-                modifier = Modifier.padding(8.dp)
-            )
+            } else if(etape==3){
+                etape=4
+            } else if (etape == 4) {
+                etape = 1
+            }
+        },
+            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFA5D6A7)), //vert clair
+            shape = MaterialTheme.shapes.medium) {
+            Image(painter = painterResource(id = img),
+                contentDescription = stringResource(id=desc),
+                modifier = Modifier.padding(8.dp))
         }
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        Text(
-            text = displayText,
-            fontSize = 18.sp
-        )
+        Text(text = txt2, fontSize = 18.sp, color= Color.Black)
     }
 }
 
 @Preview(showBackground = true)
 @Composable
-fun LemonadePreview() {
+fun ApercuLemonade() {
     LemonadeTheme {
-        LemonadeApp()
+        ApplicationLemonade()
     }
 }
